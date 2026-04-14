@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracker Ore Tirocinio — Condiviso</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f9f9f7;
+      color: #1a1a18;
+      margin: 0;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+    }
+    :root {
+      --scuola: #1D9E75;
+      --scuola-light: #9FE1CB;
+      --casa-light: #E1F5EE;
+      --bg: #f1efe8;
+      --bg2: #e8e6df;
+      --border: rgba(0,0,0,0.12);
+      --text: #1a1a18;
+      --text2: #5f5e5a;
+      --text3: #888780;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a18; color: #f1efe8; }
+      :root {
+        --bg: #2c2c2a;
+        --bg2: #3a3a38;
+        --border: rgba(255,255,255,0.12);
+        --text: #f1efe8;
+        --text2: #b4b2a9;
+        --text3: #888780;
+      }
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px; }
+    .title { font-size: 20px; font-weight: 500; color: var(--text); margin: 0; }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stat { background: var(--bg); border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--text2); }
+    .stat span { font-weight: 500; font-size: 15px; color: var(--text); display: block; }
+    .legend { display: flex; gap: 12px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+    .leg { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text2); cursor: pointer; user-select: none; padding: 5px 10px; border-radius: 8px; border: 0.5px solid transparent; }
+    .leg.active { border-color: var(--border); background: var(--bg); color: var(--text); font-weight: 500; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+    .mode-info { font-size: 12px; color: var(--text3); margin-bottom: 12px; }
+    .grid-wrap { display: grid; grid-template-columns: 26px 1fr; gap: 0; }
+    .rlabels { display: flex; flex-direction: column; gap: 4px; }
+    .rl { font-size: 10px; color: var(--text3); display: flex; align-items: center; justify-content: flex-end; padding-right: 5px; }
+    .grid { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; }
+    .cell { aspect-ratio: 1; border-radius: 4px; border: 0.5px solid var(--border); background: var(--bg); cursor: pointer; transition: transform 0.08s; }
+    .cell:hover { transform: scale(1.13); }
+    .cell.scuola { background: var(--scuola); border-color: transparent; }
+    .cell.casa { background: var(--casa-light); border-color: var(--scuola-light); }
+    .cell.scuola:hover, .cell.casa:hover { opacity: 0.82; }
+    .bar-wrap { margin: 1.25rem 0 0.25rem; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; display: flex; }
+    .bar-s { background: var(--scuola); height: 100%; transition: width 0.3s; }
+    .bar-c { background: var(--casa-light); border-left: 1px solid #fff; height: 100%; transition: width 0.3s; }
+    .bar-lbl { font-size: 12px; color: var(--text3); text-align: right; margin-bottom: 1rem; }
+    .sync { font-size: 11px; color: var(--text3); margin-top: 1rem; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--scuola); display: inline-block; }
+    .dot.syncing { background: #EF9F27; }
+    .dot.error { background: #E24B4A; }
+    .controls { display: flex; gap: 10px; margin-top: 1rem; }
+    .btn { padding: 6px 14px; font-size: 12px; border-radius: 8px; border: 0.5px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; }
+    .btn:hover { color: #a32d2d; border-color: #a32d2d; }
+    .notice { font-size: 12px; color: var(--text3); background: var(--bg); border-radius: 8px; padding: 10px 14px; margin-bottom: 1.25rem; border: 0.5px solid var(--border); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <p class="title">Ore di tirocinio</p>
+    <div class="stats">
+      <div class="stat">Scuola<span id="cs">0</span></div>
+      <div class="stat">Casa<span id="cc">0</span></div>
+      <div class="stat">Totale<span id="ct">0 / 180</span></div>
+    </div>
+  </div>
+
+  <div class="notice">
+    I dati vengono salvati nel browser locale. Per condividere con altri, esporta il file JSON e importalo sull'altro dispositivo.
+  </div>
+
+  <div class="legend">
+    <div class="leg active" id="btn-scuola" onclick="setMode('scuola')">
+      <div class="swatch" style="background:var(--scuola);"></div>Ore a scuola
+    </div>
+    <div class="leg" id="btn-casa" onclick="setMode('casa')">
+      <div class="swatch" style="background:var(--casa-light);border:1px solid var(--scuola-light);"></div>Ore a casa
+    </div>
+    <div class="leg" style="cursor:default;">
+      <div class="swatch" style="background:var(--bg);border:0.5px solid var(--border);"></div>Non svolte
+    </div>
+  </div>
+
+  <div class="mode-info">Modalità: <strong id="mlbl">Scuola</strong> — clicca per segnare, riclicca per svuotare</div>
+
+  <div class="grid-wrap">
+    <div class="rlabels" id="rlabels"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="bar-wrap">
+    <div class="bar-s" id="bar-s" style="width:0%"></div>
+    <div class="bar-c" id="bar-c" style="width:0%"></div>
+  </div>
+  <div class="bar-lbl" id="blbl">0 di 180 ore completate</div>
+
+  <div class="sync"><span class="dot" id="dot"></span><span id="sync-msg">Dati salvati localmente</span></div>
+
+  <div class="controls">
+    <button class="btn" onclick="exportData()">Esporta dati</button>
+    <button class="btn" onclick="importData()">Importa dati</button>
+    <button class="btn" onclick="doReset()">Azzera tutto</button>
+  </div>
+</div>
+
+<script>
+  const TOTAL = 180, COLS = 18, ROWS = 10;
+  let mode = 'scuola';
+  let state = new Array(TOTAL).fill(null);
+
+  try {
+    const saved = localStorage.getItem('tirocinio-condiviso');
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+
+  function save() {
+    try {
+      localStorage.setItem('tirocinio-condiviso', JSON.stringify(state));
+      setSyncState('ok', 'Salvato — ' + new Date().toLocaleTimeString('it-IT'));
+    } catch(e) {
+      setSyncState('error', 'Errore nel salvataggio');
+    }
+  }
+
+  function setSyncState(s, msg) {
+    const d = document.getElementById('dot');
+    d.className = 'dot' + (s !== 'ok' ? ' ' + s : '');
+    document.getElementById('sync-msg').textContent = msg;
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('mlbl').textContent = m === 'scuola' ? 'Scuola' : 'Casa';
+    document.getElementById('btn-scuola').className = 'leg' + (m === 'scuola' ? ' active' : '');
+    document.getElementById('btn-casa').className = 'leg' + (m === 'casa' ? ' active' : '');
+  }
+
+  function updateStats() {
+    const sc = state.filter(x => x === 'scuola').length;
+    const ca = state.filter(x => x === 'casa').length;
+    const tot = sc + ca;
+    document.getElementById('cs').textContent = sc;
+    document.getElementById('cc').textContent = ca;
+    document.getElementById('ct').textContent = tot + ' / 180';
+    document.getElementById('bar-s').style.width = (sc / TOTAL * 100) + '%';
+    document.getElementById('bar-c').style.width = (ca / TOTAL * 100) + '%';
+    document.getElementById('blbl').textContent = tot + ' di 180 ore completate';
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('grid');
+    const labels = document.getElementById('rlabels');
+    grid.innerHTML = '';
+    labels.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      const lbl = document.createElement('div');
+      lbl.className = 'rl';
+      lbl.textContent = r * COLS + 1;
+      labels.appendChild(lbl);
+      for (let c = 0; c < COLS; c++) {
+        const i = r * COLS + c;
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (state[i] ? ' ' + state[i] : '');
+        cell.title = 'Ora ' + (i + 1);
+        cell.onclick = () => {
+          state[i] = state[i] === mode ? null : mode;
+          cell.className = 'cell' + (state[i] ? ' ' + state[i] : '');
+          updateStats();
+          save();
+        };
+        grid.appendChild(cell);
+      }
+    }
+    updateStats();
+  }
+
+  function doReset() {
+    if (!confirm('Sei sicuro di voler azzerare tutte le ore?')) return;
+    state = new Array(TOTAL).fill(null);
+    renderGrid();
+    save();
+  }
+
+  function exportData() {
+    const sc = state.filter(x => x === 'scuola').length;
+    const ca = state.filter(x => x === 'casa').length;
+    const payload = { state, exportedAt: new Date().toISOString(), scuola: sc, casa: ca };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tirocinio_' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+  }
+
+  function importData() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const imported = parsed.state || parsed;
+          if (Array.isArray(imported) && imported.length === TOTAL) {
+            state = imported;
+            renderGrid();
+            save();
+            setSyncState('ok', 'Dati importati con successo');
+          } else {
+            alert('File non valido o incompatibile.');
+          }
+        } catch(err) {
+          alert('Errore nella lettura del file.');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
+  renderGrid();
+  setSyncState('ok', 'Dati salvati localmente');
+</script>
+</body>
+</html>
